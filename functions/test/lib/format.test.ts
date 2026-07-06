@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { formatConfirmation } from "../../src/lib/format";
+import { formatConfirmation, formatRemoval } from "../../src/lib/format";
 
 describe("formatConfirmation", () => {
   it("formats an expense with a negative amount for today", () => {
@@ -46,5 +46,22 @@ describe("formatConfirmation", () => {
       createdAt: Timestamp.now(),
     });
     expect(message).toBe("✅ Logged: -1.00 USD · Food · Jan 15");
+  });
+});
+
+describe("formatRemoval", () => {
+  it("formats a removed transaction with the removal emoji", () => {
+    const message = formatRemoval({
+      id: "abc",
+      userId: "user1",
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "coffee",
+      source: "telegram_command",
+      date: Timestamp.now(),
+      createdAt: Timestamp.now(),
+    });
+    expect(message).toBe("🗑 Removed: -5.00 USD · Food · Today");
   });
 });

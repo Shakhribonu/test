@@ -1,7 +1,13 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import { ensureFirebaseApp, clearFirestoreCollections } from "../helpers/emulator";
-import { findUserByTelegramId, getOrCreateUser, createTransaction, listTransactions } from "../../src/lib/firestore";
+import {
+  findUserByTelegramId,
+  getOrCreateUser,
+  createTransaction,
+  listTransactions,
+  deleteLatestTransaction,
+} from "../../src/lib/firestore";
 
 beforeAll(() => {
   ensureFirebaseApp();
@@ -112,5 +118,72 @@ describe("listTransactions", () => {
     const results = await listTransactions(user.id, since);
     expect(results).toHaveLength(1);
     expect(results[0].description).toBe("recent");
+  });
+});
+
+describe("deleteLatestTransaction", () => {
+  it("returns null when the user has no transactions", async () => {
+    const user = await getOrCreateUser("ddddd");
+    const result = await deleteLatestTransaction(user.id);
+    expect(result).toBeNull();
+  });
+
+  it("deletes and returns the most recently created transaction", async () => {
+    const user = await getOrCreateUser("eeeee");
+    await createTransaction({
+      userId: user.id,
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "first",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+    await createTransaction({
+      userId: user.id,
+      amount: -700,
+      currency: "USD",
+      category: "food",
+      description: "second",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+
+    const removed = await deleteLatestTransaction(user.id);
+    expect(removed?.description).toBe("second");
+
+    const db = getFirestore();
+    const remaining = await db.collection("transactions").where("userId", "==", user.id).get();
+    expect(remaining.size).toBe(1);
+    expect(remaining.docs[0].data().description).toBe("first");
+  });
+
+  it("only deletes the given user's transaction", async () => {
+    const userA = await getOrCreateUser("fffff");
+    const userB = await getOrCreateUser("ggggg");
+    await createTransaction({
+      userId: userA.id,
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "a",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+    await createTransaction({
+      userId: userB.id,
+      amount: -600,
+      currency: "USD",
+      category: "food",
+      description: "b",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+
+    await deleteLatestTransaction(userA.id);
+
+    const db = getFirestore();
+    const remaining = await db.collection("transactions").where("userId", "==", userB.id).get();
+    expect(remaining.size).toBe(1);
   });
 });

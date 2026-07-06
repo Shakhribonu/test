@@ -176,6 +176,36 @@ describe("free-text messages", () => {
   });
 });
 
+describe("/undo", () => {
+  it("replies asking the user to /start first when no user exists", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/undo", 607, 1);
+    expect(replies).toEqual(["Please run /start first."]);
+  });
+
+  it("replies when there is nothing to undo", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 608, 1);
+    const replies = await runUpdate(bot, "/undo", 608, 2);
+    expect(replies).toEqual(["No transactions to undo."]);
+  });
+
+  it("removes only the most recently logged transaction", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 609, 1);
+    await runUpdate(bot, "/add 5 food coffee", 609, 2);
+    await runUpdate(bot, "/add 10 transport taxi", 609, 3);
+
+    const replies = await runUpdate(bot, "/undo", 609, 4);
+    expect(replies).toEqual(["🗑 Removed: -10.00 USD · Transport · Today"]);
+
+    const db = getFirestore();
+    const snap = await db.collection("transactions").get();
+    expect(snap.size).toBe(1);
+    expect(snap.docs[0].data().category).toBe("food");
+  });
+});
+
 describe("/balance", () => {
   it("replies asking the user to /start first when no user exists", async () => {
     const bot = newBot();

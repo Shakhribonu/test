@@ -1,8 +1,14 @@
 import { Bot, type BotConfig, Context } from "grammy";
 import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
-import { findUserByTelegramId, getOrCreateUser, createTransaction, listTransactions } from "./lib/firestore";
-import { formatConfirmation } from "./lib/format";
+import {
+  findUserByTelegramId,
+  getOrCreateUser,
+  createTransaction,
+  listTransactions,
+  deleteLatestTransaction,
+} from "./lib/firestore";
+import { formatConfirmation, formatRemoval } from "./lib/format";
 import { parseAddCommand } from "./lib/parseAddCommand";
 import { CATEGORIES } from "./lib/categories";
 import { parseTransaction } from "./lib/parseTransaction";
@@ -13,6 +19,7 @@ import { summarize, formatSummary } from "./lib/summary";
 const HELP_TEXT = [
   "/start - create your account",
   "/add <amount> <category> [note] - log a transaction (+ for income)",
+  "/undo - remove your most recent transaction",
   "/balance - show your all-time balance",
   "/today - show today's transactions",
   "/week - show this week's transactions",
@@ -63,6 +70,21 @@ export function createBot(token: string, anthropicApiKey: string, config?: BotCo
       date: Timestamp.now(),
     });
     await ctx.reply(formatConfirmation(transaction));
+  });
+
+  bot.command("undo", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const removed = await deleteLatestTransaction(user.id);
+    if (!removed) {
+      await ctx.reply("No transactions to undo.");
+      return;
+    }
+    await ctx.reply(formatRemoval(removed));
   });
 
   bot.command("balance", async (ctx) => {

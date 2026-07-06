@@ -58,3 +58,21 @@ export async function listTransactions(userId: string, since?: Timestamp): Promi
   const snap = await query.get();
   return snap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Omit<Transaction, "id">) }));
 }
+
+export async function deleteLatestTransaction(userId: string): Promise<Transaction | null> {
+  const snap = await db()
+    .collection("transactions")
+    .where("userId", "==", userId)
+    .orderBy("createdAt", "desc")
+    .limit(1)
+    .get();
+
+  if (snap.empty) {
+    return null;
+  }
+
+  const doc = snap.docs[0];
+  const transaction: Transaction = { id: doc.id, ...(doc.data() as Omit<Transaction, "id">) };
+  await doc.ref.delete();
+  return transaction;
+}

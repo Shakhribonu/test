@@ -13,12 +13,20 @@ function formatDateLabel(date: Transaction["date"]): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-export function formatConfirmation(transaction: Transaction): string {
+function formatTransactionLine(transaction: Transaction): string {
   const isExpense = transaction.amount < 0;
   const absValue = Math.abs(transaction.amount) / 100;
   const sign = isExpense ? "-" : "+";
   const categoryLabel =
     transaction.category.charAt(0).toUpperCase() + transaction.category.slice(1);
   const dateLabel = formatDateLabel(transaction.date);
-  return `✅ Logged: ${sign}${absValue.toFixed(2)} ${transaction.currency} · ${categoryLabel} · ${dateLabel}`;
+  return `${sign}${absValue.toFixed(2)} ${transaction.currency} · ${categoryLabel} · ${dateLabel}`;
+}
+
+export function formatConfirmation(transaction: Transaction): string {
+  return `✅ Logged: ${formatTransactionLine(transaction)}`;
+}
+
+export function formatRemoval(transaction: Transaction): string {
+  return `🗑 Removed: ${formatTransactionLine(transaction)}`;
 }
