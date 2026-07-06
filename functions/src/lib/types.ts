@@ -5,6 +5,7 @@ export interface User {
   telegramId: string;
   currency: string;
   createdAt: Timestamp;
+  firebaseUid?: string;
 }
 
 export type TransactionSource = "telegram_command" | "telegram_freetext";

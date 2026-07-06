@@ -7,6 +7,9 @@ import {
   createTransaction,
   listTransactions,
   deleteLatestTransaction,
+  createLinkCode,
+  consumeLinkCode,
+  attachFirebaseUid,
 } from "../../src/lib/firestore";
 
 beforeAll(() => {
@@ -14,7 +17,7 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
-  await clearFirestoreCollections(["users", "transactions"]);
+  await clearFirestoreCollections(["users", "transactions", "telegram_link_codes"]);
 });
 
 describe("findUserByTelegramId", () => {
@@ -185,5 +188,53 @@ describe("deleteLatestTransaction", () => {
     const db = getFirestore();
     const remaining = await db.collection("transactions").where("userId", "==", userB.id).get();
     expect(remaining.size).toBe(1);
+  });
+});
+
+describe("createLinkCode / consumeLinkCode", () => {
+  it("creates a 6-digit code that resolves back to the user", async () => {
+    const user = await getOrCreateUser("hhhhh");
+    const code = await createLinkCode(user.id);
+
+    expect(code).toMatch(/^\d{6}$/);
+    const resolved = await consumeLinkCode(code);
+    expect(resolved).toBe(user.id);
+  });
+
+  it("returns null and does not resolve twice for the same code", async () => {
+    const user = await getOrCreateUser("iiiii");
+    const code = await createLinkCode(user.id);
+
+    await consumeLinkCode(code);
+    const secondAttempt = await consumeLinkCode(code);
+    expect(secondAttempt).toBeNull();
+  });
+
+  it("returns null for an unknown code", async () => {
+    const resolved = await consumeLinkCode("000000");
+    expect(resolved).toBeNull();
+  });
+
+  it("returns null for an expired code", async () => {
+    const user = await getOrCreateUser("jjjjj");
+    const db = getFirestore();
+    await db.collection("telegram_link_codes").doc("123123").set({
+      userId: user.id,
+      expiresAt: Timestamp.fromMillis(Date.now() - 1000),
+    });
+
+    const resolved = await consumeLinkCode("123123");
+    expect(resolved).toBeNull();
+  });
+});
+
+describe("attachFirebaseUid", () => {
+  it("sets the firebaseUid field on the user document", async () => {
+    const user = await getOrCreateUser("kkkkk");
+    await attachFirebaseUid(user.id, "firebase-uid-1");
+
+    const db = getFirestore();
+    const doc = await db.collection("users").doc(user.id).get();
+    expect(doc.data()?.firebaseUid).toBe("firebase-uid-1");
   });
 });

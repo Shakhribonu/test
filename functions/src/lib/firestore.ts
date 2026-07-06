@@ -1,6 +1,9 @@
+import { randomInt } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { User, Transaction, CreateTransactionInput } from "./types";
+
+const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 
 function db(): Firestore {
   if (getApps().length === 0) {
@@ -75,4 +78,42 @@ export async function deleteLatestTransaction(userId: string): Promise<Transacti
   const transaction: Transaction = { id: doc.id, ...(doc.data() as Omit<Transaction, "id">) };
   await doc.ref.delete();
   return transaction;
+}
+
+export async function createLinkCode(userId: string): Promise<string> {
+  const collection = db().collection("telegram_link_codes");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = String(randomInt(100000, 1000000));
+    const ref = collection.doc(code);
+    const existing = await ref.get();
+    if (existing.exists) {
+      continue;
+    }
+    await ref.set({
+      userId,
+      expiresAt: Timestamp.fromMillis(Date.now() + LINK_CODE_TTL_MS),
+    });
+    return code;
+  }
+  throw new Error("Failed to generate a unique link code");
+}
+
+export async function consumeLinkCode(code: string): Promise<string | null> {
+  const ref = db().collection("telegram_link_codes").doc(code);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    return null;
+  }
+
+  const data = snap.data() as { userId: string; expiresAt: Timestamp };
+  await ref.delete();
+
+  if (data.expiresAt.toMillis() < Date.now()) {
+    return null;
+  }
+  return data.userId;
+}
+
+export async function attachFirebaseUid(userId: string, firebaseUid: string): Promise<void> {
+  await db().collection("users").doc(userId).update({ firebaseUid });
 }

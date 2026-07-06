@@ -5,6 +5,8 @@ import { webhookCallback } from "grammy";
 import { createBot } from "./bot";
 import { isValidSecretToken } from "./secretToken";
 
+export { linkTelegramAccount } from "./linkAccount";
+
 const telegramBotToken = defineSecret("TELEGRAM_BOT_TOKEN");
 const telegramWebhookSecret = defineSecret("TELEGRAM_WEBHOOK_SECRET");
 const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");

@@ -7,6 +7,7 @@ import {
   createTransaction,
   listTransactions,
   deleteLatestTransaction,
+  createLinkCode,
 } from "./lib/firestore";
 import { formatConfirmation, formatRemoval } from "./lib/format";
 import { parseAddCommand } from "./lib/parseAddCommand";
@@ -20,6 +21,7 @@ const HELP_TEXT = [
   "/start - create your account",
   "/add <amount> <category> [note] - log a transaction (+ for income)",
   "/undo - remove your most recent transaction",
+  "/link - get a code to link your web dashboard account",
   "/balance - show your all-time balance",
   "/today - show today's transactions",
   "/week - show this week's transactions",
@@ -85,6 +87,19 @@ export function createBot(token: string, anthropicApiKey: string, config?: BotCo
       return;
     }
     await ctx.reply(formatRemoval(removed));
+  });
+
+  bot.command("link", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const code = await createLinkCode(user.id);
+    await ctx.reply(
+      `Your linking code is ${code}. Enter it in the web dashboard within 15 minutes to link your account.`
+    );
   });
 
   bot.command("balance", async (ctx) => {

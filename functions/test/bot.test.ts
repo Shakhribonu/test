@@ -14,7 +14,7 @@ beforeAll(() => {
 
 afterEach(async () => {
   mockedParseTransaction.mockReset();
-  await clearFirestoreCollections(["users", "transactions", "rate_limits"]);
+  await clearFirestoreCollections(["users", "transactions", "rate_limits", "telegram_link_codes"]);
 });
 
 const testBotInfo = {
@@ -203,6 +203,27 @@ describe("/undo", () => {
     const snap = await db.collection("transactions").get();
     expect(snap.size).toBe(1);
     expect(snap.docs[0].data().category).toBe("food");
+  });
+});
+
+describe("/link", () => {
+  it("replies asking the user to /start first when no user exists", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/link", 610, 1);
+    expect(replies).toEqual(["Please run /start first."]);
+  });
+
+  it("replies with a 6-digit linking code and stores it", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 611, 1);
+    const replies = await runUpdate(bot, "/link", 611, 2);
+
+    expect(replies[0]).toMatch(/^Your linking code is \d{6}\./);
+
+    const code = replies[0].match(/\d{6}/)?.[0];
+    const db = getFirestore();
+    const doc = await db.collection("telegram_link_codes").doc(code as string).get();
+    expect(doc.exists).toBe(true);
   });
 });
 
