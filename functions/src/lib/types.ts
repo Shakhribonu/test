@@ -7,7 +7,7 @@ export interface User {
   createdAt: Timestamp;
 }
 
-export type TransactionSource = "telegram_command";
+export type TransactionSource = "telegram_command" | "telegram_freetext";
 
 export interface Transaction {
   id: string;

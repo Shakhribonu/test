@@ -1,14 +1,20 @@
 import { Bot } from "grammy";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { ensureFirebaseApp, clearFirestoreCollections } from "./helpers/emulator";
 import { createBot } from "../src/bot";
+import { parseTransaction } from "../src/lib/parseTransaction";
+
+jest.mock("../src/lib/parseTransaction");
+
+const mockedParseTransaction = parseTransaction as jest.MockedFunction<typeof parseTransaction>;
 
 beforeAll(() => {
   ensureFirebaseApp();
 });
 
 afterEach(async () => {
-  await clearFirestoreCollections(["users", "transactions"]);
+  mockedParseTransaction.mockReset();
+  await clearFirestoreCollections(["users", "transactions", "rate_limits"]);
 });
 
 const testBotInfo = {
@@ -49,9 +55,13 @@ async function runUpdate(bot: Bot, text: string, telegramId: number, updateId: n
   return replies;
 }
 
+function newBot(): Bot {
+  return createBot("test-token", "test-anthropic-key", { botInfo: testBotInfo as any });
+}
+
 describe("/start", () => {
   it("creates a user and replies with a welcome message", async () => {
-    const bot = createBot("test-token", { botInfo: testBotInfo as any });
+    const bot = newBot();
     const replies = await runUpdate(bot, "/start", 111, 1);
 
     expect(replies).toEqual(["Welcome! Your account has been created."]);
@@ -62,7 +72,7 @@ describe("/start", () => {
   });
 
   it("replies with a welcome-back message on a second /start", async () => {
-    const bot = createBot("test-token", { botInfo: testBotInfo as any });
+    const bot = newBot();
     await runUpdate(bot, "/start", 222, 1);
     const replies = await runUpdate(bot, "/start", 222, 2);
 
@@ -70,22 +80,120 @@ describe("/start", () => {
   });
 });
 
-describe("/testtx", () => {
+describe("/add", () => {
   it("replies asking the user to /start first when no user exists", async () => {
-    const bot = createBot("test-token", { botInfo: testBotInfo as any });
-    const replies = await runUpdate(bot, "/testtx", 333, 1);
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/add 5 food coffee", 301, 1);
     expect(replies).toEqual(["Please run /start first."]);
   });
 
-  it("creates a transaction and replies with a confirmation after /start", async () => {
-    const bot = createBot("test-token", { botInfo: testBotInfo as any });
-    await runUpdate(bot, "/start", 444, 1);
-    const replies = await runUpdate(bot, "/testtx", 444, 2);
+  it("logs an expense with no sign", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 302, 1);
+    const replies = await runUpdate(bot, "/add 5 food coffee", 302, 2);
 
-    expect(replies).toEqual(["✅ Logged: -$5.00 · Test · Today"]);
+    expect(replies).toEqual(["✅ Logged: -5.00 USD · Food · Today"]);
 
     const db = getFirestore();
-    const snap = await db.collection("transactions").where("category", "==", "test").get();
+    const snap = await db.collection("transactions").where("category", "==", "food").get();
     expect(snap.size).toBe(1);
+    expect(snap.docs[0].data().amount).toBe(-500);
+    expect(snap.docs[0].data().source).toBe("telegram_command");
+    expect(snap.docs[0].data().description).toBe("coffee");
+  });
+
+  it("logs income with a plus sign", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 303, 1);
+    const replies = await runUpdate(bot, "/add +2000 salary", 303, 2);
+
+    expect(replies).toEqual(["✅ Logged: +2000.00 USD · Salary · Today"]);
+  });
+
+  it("rejects an unknown category without saving anything", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 304, 1);
+    const replies = await runUpdate(bot, "/add 5 crypto", 304, 2);
+
+    expect(replies[0]).toMatch(/^Unknown category\. Choose one of:/);
+
+    const db = getFirestore();
+    const snap = await db.collection("transactions").get();
+    expect(snap.size).toBe(0);
+  });
+
+  it("rejects a missing amount or category", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 305, 1);
+    const replies = await runUpdate(bot, "/add", 305, 2);
+
+    expect(replies).toEqual(["Usage: /add <amount> <category> [note]"]);
+  });
+});
+
+describe("free-text messages", () => {
+  it("replies asking the user to /start first when no user exists", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "coffee 5 dollars", 401, 1);
+    expect(replies).toEqual(["Please run /start first."]);
+  });
+
+  it("logs a transaction parsed from free text", async () => {
+    mockedParseTransaction.mockResolvedValue({
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "coffee",
+      date: Timestamp.now(),
+    });
+
+    const bot = newBot();
+    await runUpdate(bot, "/start", 402, 1);
+    const replies = await runUpdate(bot, "coffee 5 dollars", 402, 2);
+
+    expect(replies).toEqual(["✅ Logged: -5.00 USD · Food · Today"]);
+
+    const db = getFirestore();
+    const snap = await db.collection("transactions").where("category", "==", "food").get();
+    expect(snap.size).toBe(1);
+    expect(snap.docs[0].data().source).toBe("telegram_freetext");
+  });
+
+  it("replies with a rejection message when parsing fails", async () => {
+    mockedParseTransaction.mockResolvedValue(null);
+
+    const bot = newBot();
+    await runUpdate(bot, "/start", 403, 1);
+    const replies = await runUpdate(bot, "asdkjasdlkj", 403, 2);
+
+    expect(replies).toEqual(["Couldn't understand that. Try /add <amount> <category> [note] instead."]);
+  });
+
+  it("replies with a generic message for unrecognized slash commands", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/frobnicate", 404, 1);
+    expect(replies).toEqual(["Unknown command."]);
+  });
+});
+
+describe("rate limiting", () => {
+  it("blocks free-text parsing after 10 messages per minute", async () => {
+    mockedParseTransaction.mockResolvedValue({
+      amount: -100,
+      currency: "USD",
+      category: "other",
+      description: "",
+      date: Timestamp.now(),
+    });
+
+    const bot = newBot();
+    await runUpdate(bot, "/start", 501, 1);
+    for (let i = 0; i < 10; i++) {
+      const replies = await runUpdate(bot, `message ${i}`, 501, i + 2);
+      expect(replies[0]).toMatch(/^✅ Logged:/);
+    }
+
+    const replies = await runUpdate(bot, "one more", 501, 12);
+    expect(replies).toEqual(["Too many messages, please slow down."]);
   });
 });

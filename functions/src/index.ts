@@ -7,16 +7,17 @@ import { isValidSecretToken } from "./secretToken";
 
 const telegramBotToken = defineSecret("TELEGRAM_BOT_TOKEN");
 const telegramWebhookSecret = defineSecret("TELEGRAM_WEBHOOK_SECRET");
+const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
 
 export const telegramWebhook = onRequest(
-  { secrets: [telegramBotToken, telegramWebhookSecret] },
+  { secrets: [telegramBotToken, telegramWebhookSecret, anthropicApiKey] },
   async (req, res) => {
     if (!isValidSecretToken(req.header("X-Telegram-Bot-Api-Secret-Token"), telegramWebhookSecret.value())) {
       res.status(401).send("Unauthorized");
       return;
     }
 
-    const bot = createBot(telegramBotToken.value());
+    const bot = createBot(telegramBotToken.value(), anthropicApiKey.value());
     const handler = webhookCallback(bot, "express");
 
     try {

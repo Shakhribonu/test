@@ -2,7 +2,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { formatConfirmation } from "../../src/lib/format";
 
 describe("formatConfirmation", () => {
-  it("formats an expense with a negative amount", () => {
+  it("formats an expense with a negative amount for today", () => {
     const message = formatConfirmation({
       id: "abc",
       userId: "user1",
@@ -14,21 +14,37 @@ describe("formatConfirmation", () => {
       date: Timestamp.now(),
       createdAt: Timestamp.now(),
     });
-    expect(message).toBe("✅ Logged: -$5.00 · Test · Today");
+    expect(message).toBe("✅ Logged: -5.00 USD · Test · Today");
   });
 
-  it("formats income with a positive amount", () => {
+  it("formats income with a positive amount and a non-USD currency", () => {
     const message = formatConfirmation({
       id: "abc",
       userId: "user1",
       amount: 200000,
-      currency: "USD",
+      currency: "UZS",
       category: "salary",
       description: "",
       source: "telegram_command",
       date: Timestamp.now(),
       createdAt: Timestamp.now(),
     });
-    expect(message).toBe("✅ Logged: +$2000.00 · Salary · Today");
+    expect(message).toBe("✅ Logged: +2000.00 UZS · Salary · Today");
+  });
+
+  it("formats a non-today date instead of Today", () => {
+    const pastDate = Timestamp.fromDate(new Date(Date.UTC(2020, 0, 15)));
+    const message = formatConfirmation({
+      id: "abc",
+      userId: "user1",
+      amount: -100,
+      currency: "USD",
+      category: "food",
+      description: "",
+      source: "telegram_freetext",
+      date: pastDate,
+      createdAt: Timestamp.now(),
+    });
+    expect(message).toBe("✅ Logged: -1.00 USD · Food · Jan 15");
   });
 });

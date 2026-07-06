@@ -10,16 +10,17 @@
     "test": "jest"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
     "firebase-admin": "^13.10.0",
     "firebase-functions": "^7.2.5",
     "grammy": "^1.44.0"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "jest": "^30.4.2",
-    "ts-jest": "^29.4.11",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.1.0",
-    "node-mocks-http": "^1.17.2"
+    "jest": "^30.4.2",
+    "node-mocks-http": "^1.17.2",
+    "ts-jest": "^29.4.11",
+    "typescript": "^6.0.3"
   }
 }
