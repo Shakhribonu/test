@@ -1,14 +1,19 @@
-import { getApps, initializeApp } from "firebase-admin/app";
+import { getApps, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 
 const WINDOW_MS = 60_000;
 const LIMIT = 10;
 
+// See the matching comment in lib/firestore.ts: don't rely on getFirestore()'s
+// implicit "[DEFAULT]"-named app lookup, which can miss an app registered
+// under another name by an onCall function's own auth verification.
+function adminApp(): App {
+  const apps = getApps();
+  return apps.length > 0 ? apps[0] : initializeApp();
+}
+
 function db(): Firestore {
-  if (getApps().length === 0) {
-    initializeApp();
-  }
-  return getFirestore();
+  return getFirestore(adminApp());
 }
 
 interface RateLimitDoc {

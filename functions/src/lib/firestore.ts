@@ -1,15 +1,22 @@
 import { randomInt } from "node:crypto";
-import { getApps, initializeApp } from "firebase-admin/app";
+import { getApps, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { User, Transaction, CreateTransactionInput } from "./types";
 
 const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 
+// Don't rely on getFirestore()'s implicit lookup of an app named "[DEFAULT]" —
+// in onCall functions, the callable framework's own auth verification can
+// register an admin app under a different name first, which makes
+// getApps().length > 0 while no "[DEFAULT]" app exists. Reuse whatever app is
+// already registered, named or not, and pass it explicitly.
+function adminApp(): App {
+  const apps = getApps();
+  return apps.length > 0 ? apps[0] : initializeApp();
+}
+
 function db(): Firestore {
-  if (getApps().length === 0) {
-    initializeApp();
-  }
-  return getFirestore();
+  return getFirestore(adminApp());
 }
 
 export async function findUserByTelegramId(telegramId: string): Promise<User | null> {
