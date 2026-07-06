@@ -49,3 +49,12 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   await ref.set(transaction);
   return { id: ref.id, ...transaction };
 }
+
+export async function listTransactions(userId: string, since?: Timestamp): Promise<Transaction[]> {
+  let query = db().collection("transactions").where("userId", "==", userId);
+  if (since) {
+    query = query.where("date", ">=", since);
+  }
+  const snap = await query.get();
+  return snap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Omit<Transaction, "id">) }));
+}

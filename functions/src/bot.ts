@@ -1,12 +1,25 @@
 import { Bot, type BotConfig, Context } from "grammy";
 import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
-import { findUserByTelegramId, getOrCreateUser, createTransaction } from "./lib/firestore";
+import { findUserByTelegramId, getOrCreateUser, createTransaction, listTransactions } from "./lib/firestore";
 import { formatConfirmation } from "./lib/format";
 import { parseAddCommand } from "./lib/parseAddCommand";
 import { CATEGORIES } from "./lib/categories";
 import { parseTransaction } from "./lib/parseTransaction";
 import { checkRateLimit } from "./lib/rateLimit";
+import { startOfTodayUTC, startOfWeekUTC, startOfMonthUTC } from "./lib/dateRanges";
+import { summarize, formatSummary } from "./lib/summary";
+
+const HELP_TEXT = [
+  "/start - create your account",
+  "/add <amount> <category> [note] - log a transaction (+ for income)",
+  "/balance - show your all-time balance",
+  "/today - show today's transactions",
+  "/week - show this week's transactions",
+  "/month - show this month's transactions",
+  "/categories - list valid categories",
+  "/help - show this message",
+].join("\n");
 
 export function createBot(token: string, anthropicApiKey: string, config?: BotConfig<Context>): Bot {
   const bot = new Bot(token, config);
@@ -50,6 +63,58 @@ export function createBot(token: string, anthropicApiKey: string, config?: BotCo
       date: Timestamp.now(),
     });
     await ctx.reply(formatConfirmation(transaction));
+  });
+
+  bot.command("balance", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const transactions = await listTransactions(user.id);
+    await ctx.reply(formatSummary("Balance", summarize(transactions)));
+  });
+
+  bot.command("today", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const transactions = await listTransactions(user.id, startOfTodayUTC());
+    await ctx.reply(formatSummary("Today", summarize(transactions)));
+  });
+
+  bot.command("week", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const transactions = await listTransactions(user.id, startOfWeekUTC());
+    await ctx.reply(formatSummary("This week", summarize(transactions)));
+  });
+
+  bot.command("month", async (ctx) => {
+    const telegramId = String(ctx.from?.id);
+    const user = await findUserByTelegramId(telegramId);
+    if (!user) {
+      await ctx.reply("Please run /start first.");
+      return;
+    }
+    const transactions = await listTransactions(user.id, startOfMonthUTC());
+    await ctx.reply(formatSummary("This month", summarize(transactions)));
+  });
+
+  bot.command("categories", async (ctx) => {
+    await ctx.reply(`Categories: ${CATEGORIES.join(", ")}`);
+  });
+
+  bot.command("help", async (ctx) => {
+    await ctx.reply(HELP_TEXT);
   });
 
   bot.on("message:text", async (ctx) => {

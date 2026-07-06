@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import { ensureFirebaseApp, clearFirestoreCollections } from "../helpers/emulator";
-import { findUserByTelegramId, getOrCreateUser, createTransaction } from "../../src/lib/firestore";
+import { findUserByTelegramId, getOrCreateUser, createTransaction, listTransactions } from "../../src/lib/firestore";
 
 beforeAll(() => {
   ensureFirebaseApp();
@@ -54,5 +54,63 @@ describe("createTransaction", () => {
     expect(transaction.userId).toBe(user.id);
     expect(transaction.amount).toBe(-500);
     expect(transaction.createdAt).toBeInstanceOf(Timestamp);
+  });
+});
+
+describe("listTransactions", () => {
+  it("returns only the given user's transactions", async () => {
+    const userA = await getOrCreateUser("aaaaa");
+    const userB = await getOrCreateUser("bbbbb");
+    await createTransaction({
+      userId: userA.id,
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+    await createTransaction({
+      userId: userB.id,
+      amount: -100,
+      currency: "USD",
+      category: "food",
+      description: "",
+      source: "telegram_command",
+      date: Timestamp.now(),
+    });
+
+    const results = await listTransactions(userA.id);
+    expect(results).toHaveLength(1);
+    expect(results[0].userId).toBe(userA.id);
+  });
+
+  it("excludes transactions dated before the given timestamp", async () => {
+    const user = await getOrCreateUser("ccccc");
+    const oldDate = Timestamp.fromDate(new Date(Date.UTC(2020, 0, 1)));
+    const recentDate = Timestamp.now();
+    await createTransaction({
+      userId: user.id,
+      amount: -500,
+      currency: "USD",
+      category: "food",
+      description: "old",
+      source: "telegram_command",
+      date: oldDate,
+    });
+    await createTransaction({
+      userId: user.id,
+      amount: -700,
+      currency: "USD",
+      category: "food",
+      description: "recent",
+      source: "telegram_command",
+      date: recentDate,
+    });
+
+    const since = Timestamp.fromDate(new Date(Date.UTC(2025, 0, 1)));
+    const results = await listTransactions(user.id, since);
+    expect(results).toHaveLength(1);
+    expect(results[0].description).toBe("recent");
   });
 });

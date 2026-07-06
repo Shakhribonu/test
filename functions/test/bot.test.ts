@@ -176,6 +176,61 @@ describe("free-text messages", () => {
   });
 });
 
+describe("/balance", () => {
+  it("replies asking the user to /start first when no user exists", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/balance", 601, 1);
+    expect(replies).toEqual(["Please run /start first."]);
+  });
+
+  it("reports no transactions for a new user", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 602, 1);
+    const replies = await runUpdate(bot, "/balance", 602, 2);
+    expect(replies).toEqual(["Balance: no transactions."]);
+  });
+
+  it("sums all transactions regardless of date", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 603, 1);
+    await runUpdate(bot, "/add 5 food coffee", 603, 2);
+    await runUpdate(bot, "/add +20 salary", 603, 3);
+    const replies = await runUpdate(bot, "/balance", 603, 4);
+    expect(replies).toEqual(["Balance: +15.00 USD (2 transactions)"]);
+  });
+});
+
+describe("/today", () => {
+  it("only includes transactions from today", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 604, 1);
+    await runUpdate(bot, "/add 5 food coffee", 604, 2);
+
+    const db = getFirestore();
+    const oldSnap = await db.collection("transactions").where("category", "==", "food").get();
+    await oldSnap.docs[0].ref.update({ date: Timestamp.fromDate(new Date(Date.UTC(2020, 0, 1))) });
+
+    const replies = await runUpdate(bot, "/today", 604, 3);
+    expect(replies).toEqual(["Today: no transactions."]);
+  });
+});
+
+describe("/categories", () => {
+  it("lists the fixed category set", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/categories", 605, 1);
+    expect(replies[0]).toMatch(/^Categories: food, transport, shopping/);
+  });
+});
+
+describe("/help", () => {
+  it("lists the available commands", async () => {
+    const bot = newBot();
+    const replies = await runUpdate(bot, "/help", 606, 1);
+    expect(replies[0]).toContain("/add <amount> <category> [note]");
+  });
+});
+
 describe("rate limiting", () => {
   it("blocks free-text parsing after 10 messages per minute", async () => {
     mockedParseTransaction.mockResolvedValue({
