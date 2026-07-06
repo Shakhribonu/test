@@ -1,0 +1,10 @@
+{
+  "name": "transactions-logger",
+  "private": true,
+  "devDependencies": {
+    "firebase-tools": "^13.0.0"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore \"npm --prefix functions test\""
+  }
+}
