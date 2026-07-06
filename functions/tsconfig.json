@@ -8,7 +8,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["node", "jest"]
+    "types": ["node", "jest"],
+    "rootDir": "src"
   },
-  "include": ["src", "test"]
+  "include": ["src"]
 }
