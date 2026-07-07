@@ -12,6 +12,7 @@ import {
 import { formatConfirmation, formatRemoval } from "./lib/format";
 import { parseAddCommand } from "./lib/parseAddCommand";
 import { CATEGORIES } from "./lib/categories";
+import { parseBankSms } from "./lib/parseBankSms";
 import { parseTransaction } from "./lib/parseTransaction";
 import { checkRateLimit } from "./lib/rateLimit";
 import { startOfTodayUTC, startOfWeekUTC, startOfMonthUTC } from "./lib/dateRanges";
@@ -174,7 +175,7 @@ export function createBot(token: string, anthropicApiKey: string, config?: BotCo
       return;
     }
 
-    const parsed = await parseTransaction(anthropicApiKey, text, user.currency);
+    const parsed = parseBankSms(text, user.currency) ?? (await parseTransaction(anthropicApiKey, text, user.currency));
     if (!parsed) {
       await ctx.reply("Couldn't understand that. Try /add <amount> <category> [note] instead.");
       return;

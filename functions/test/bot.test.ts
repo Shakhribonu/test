@@ -176,6 +176,39 @@ describe("free-text messages", () => {
   });
 });
 
+describe("forwarded bank SMS", () => {
+  function todayDDMMYYYY(): string {
+    const now = new Date();
+    const day = String(now.getUTCDate()).padStart(2, "0");
+    const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+    return `${day}.${month}.${now.getUTCFullYear()}`;
+  }
+
+  function bankSmsMessage(): string {
+    return [
+      "💸 To'lov",
+      "➖ 1.700,00 UZS",
+      "📍 TRANSPORT TOLOV>TOS",
+      "💳 HUMOCARD *5958",
+      `🕓 10:28 ${todayDDMMYYYY()}`,
+      "💰 3.196.885,92 UZS",
+    ].join("\n");
+  }
+
+  it("logs a transaction parsed deterministically, without calling the AI parser", async () => {
+    const bot = newBot();
+    await runUpdate(bot, "/start", 701, 1);
+    const replies = await runUpdate(bot, bankSmsMessage(), 701, 2);
+
+    expect(replies).toEqual(["✅ Logged: -1700.00 UZS · Transport · Today"]);
+    expect(mockedParseTransaction).not.toHaveBeenCalled();
+
+    const db = getFirestore();
+    const snap = await db.collection("transactions").where("userId", "!=", "").get();
+    expect(snap.docs[0].data().source).toBe("telegram_freetext");
+  });
+});
+
 describe("/undo", () => {
   it("replies asking the user to /start first when no user exists", async () => {
     const bot = newBot();
