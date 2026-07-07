@@ -15,6 +15,15 @@
   --expense: #d64545;
   --danger: #d64545;
   --danger-soft: #fbe9e9;
+  --chart-food: #2a78d6;
+  --chart-transport: #1baf7a;
+  --chart-shopping: #eda100;
+  --chart-bills: #008300;
+  --chart-entertainment: #4a3aa7;
+  --chart-health: #e34948;
+  --chart-salary: #e87ba4;
+  --chart-transfer: #eb6834;
+  --chart-other: #898781;
 
   --radius-sm: 6px;
   --radius: 12px;
@@ -51,6 +60,15 @@
     --expense: #f47272;
     --danger: #f47272;
     --danger-soft: #2e1a1a;
+    --chart-food: #3987e5;
+    --chart-transport: #199e70;
+    --chart-shopping: #c98500;
+    --chart-bills: #008300;
+    --chart-entertainment: #9085e9;
+    --chart-health: #e66767;
+    --chart-salary: #d55181;
+    --chart-transfer: #d95926;
+    --chart-other: #898781;
 
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   }
@@ -182,4 +200,27 @@ select:focus {
   font-weight: 600;
   background: var(--surface-hover);
   color: var(--text-muted);
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 0.25rem;
+  background: var(--surface-hover);
+  border-radius: 999px;
+  padding: 0.25rem;
+}
+
+.tab {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
