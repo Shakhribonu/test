@@ -51,7 +51,7 @@ async function handleSignOut() {
     </section>
 
     <section v-else>
-      <TransactionList :user-id="accountStore.linkedUserId" />
+      <TransactionList />
     </section>
   </main>
 </template>

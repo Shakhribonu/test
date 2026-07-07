@@ -1,46 +1,17 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  orderBy,
-  query,
-  updateDoc,
-  where,
-  type Unsubscribe,
-} from "firebase/firestore";
+import { ref } from "vue";
+import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { useTransactionsStore } from "../stores/transactions";
 import { CATEGORIES } from "../categories";
 import { capitalize, formatAmount, formatDate } from "../format";
 import type { Transaction } from "../types";
 
-const props = defineProps<{ userId: string }>();
+const transactionsStore = useTransactionsStore();
 
-const transactions = ref<Transaction[]>([]);
-const loading = ref(true);
 const editingId = ref<string | null>(null);
 const editCategory = ref("");
 const editDescription = ref("");
-
-let unsubscribe: Unsubscribe | null = null;
-
-onMounted(() => {
-  const q = query(
-    collection(db, "transactions"),
-    where("userId", "==", props.userId),
-    orderBy("date", "desc")
-  );
-  unsubscribe = onSnapshot(q, (snap) => {
-    transactions.value = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Transaction);
-    loading.value = false;
-  });
-});
-
-onUnmounted(() => {
-  unsubscribe?.();
-});
 
 function startEdit(transaction: Transaction) {
   editingId.value = transaction.id;
@@ -70,8 +41,8 @@ async function remove(id: string) {
 
 <template>
   <div class="card list">
-    <p v-if="loading" class="empty">Loading transactions…</p>
-    <p v-else-if="transactions.length === 0" class="empty">No transactions yet.</p>
+    <p v-if="transactionsStore.loading" class="empty">Loading transactions…</p>
+    <p v-else-if="transactionsStore.transactions.length === 0" class="empty">No transactions yet.</p>
     <table v-else>
       <thead>
         <tr>
@@ -83,7 +54,7 @@ async function remove(id: string) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="t in transactions" :key="t.id">
+        <tr v-for="t in transactionsStore.transactions" :key="t.id">
           <template v-if="editingId === t.id">
             <td>{{ formatDate(t.date) }}</td>
             <td>
