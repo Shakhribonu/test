@@ -46,58 +46,93 @@ async function submitGoogle() {
 <template>
   <main class="login">
     <h1>Finance Tracker</h1>
-    <form @submit.prevent="submit">
-      <label>
-        Email
-        <input v-model="email" type="email" required autocomplete="email" />
-      </label>
-      <label>
-        Password
-        <input v-model="password" type="password" required autocomplete="current-password" />
-      </label>
-      <p v-if="error" class="error">{{ error }}</p>
-      <button type="submit" :disabled="loading">
-        {{ mode === "signIn" ? "Sign in" : "Create account" }}
+    <div class="card">
+      <form @submit.prevent="submit">
+        <label>
+          Email
+          <input v-model="email" type="email" required autocomplete="email" />
+        </label>
+        <label>
+          Password
+          <input v-model="password" type="password" required autocomplete="current-password" />
+        </label>
+        <p v-if="error" class="error">{{ error }}</p>
+        <button type="submit" class="btn btn-primary" :disabled="loading">
+          {{ mode === "signIn" ? "Sign in" : "Create account" }}
+        </button>
+      </form>
+      <div class="divider"><span>or</span></div>
+      <button type="button" class="btn btn-secondary" :disabled="loading" @click="submitGoogle">
+        Continue with Google
       </button>
-    </form>
-    <button type="button" :disabled="loading" @click="submitGoogle">Continue with Google</button>
-    <button type="button" class="link" @click="mode = mode === 'signIn' ? 'signUp' : 'signIn'">
-      {{ mode === "signIn" ? "Need an account? Sign up" : "Already have an account? Sign in" }}
-    </button>
+      <button type="button" class="btn-ghost link" @click="mode = mode === 'signIn' ? 'signUp' : 'signIn'">
+        {{ mode === "signIn" ? "Need an account? Sign up" : "Already have an account? Sign in" }}
+      </button>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .login {
-  max-width: 320px;
+  max-width: 360px;
   margin: 4rem auto;
+  padding: 0 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
+  text-align: center;
 }
 
-form {
+.card {
+  padding: 1.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
 label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.35rem;
   text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.btn {
+  width: 100%;
 }
 
 .error {
-  color: #c0392b;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 
 .link {
-  background: none;
-  border: none;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
+  width: 100%;
 }
 </style>

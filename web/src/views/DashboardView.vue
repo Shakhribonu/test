@@ -30,9 +30,9 @@ async function handleSignOut() {
   <main class="dashboard">
     <header>
       <h1>Dashboard</h1>
-      <div>
-        <span>{{ authStore.user?.email }}</span>
-        <button type="button" @click="handleSignOut">Sign out</button>
+      <div class="account">
+        <span class="badge">{{ authStore.user?.email }}</span>
+        <button type="button" class="btn btn-secondary" @click="handleSignOut">Sign out</button>
       </div>
     </header>
 
@@ -40,12 +40,12 @@ async function handleSignOut() {
       <p>Loading…</p>
     </section>
 
-    <section v-else-if="!accountStore.linkedUserId" class="link">
+    <section v-else-if="!accountStore.linkedUserId" class="card link">
       <h2>Link your Telegram account</h2>
       <p>Send <code>/link</code> to the bot to get a one-time code, then enter it below.</p>
       <form @submit.prevent="submitLinkCode">
         <input v-model="linkCode" type="text" inputmode="numeric" placeholder="123456" maxlength="6" required />
-        <button type="submit" :disabled="accountStore.linking">Link account</button>
+        <button type="submit" class="btn btn-primary" :disabled="accountStore.linking">Link account</button>
       </form>
       <p v-if="accountStore.linkError" class="error">{{ accountStore.linkError }}</p>
     </section>
@@ -58,7 +58,7 @@ async function handleSignOut() {
 
 <style scoped>
 .dashboard {
-  max-width: 720px;
+  max-width: 800px;
   margin: 2rem auto;
   padding: 0 1rem;
 }
@@ -67,14 +67,28 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.link {
+  padding: 1.75rem;
 }
 
 .link form {
   display: flex;
   gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .error {
-  color: #c0392b;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--danger);
 }
 </style>

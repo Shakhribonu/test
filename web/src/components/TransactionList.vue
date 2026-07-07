@@ -69,9 +69,9 @@ async function remove(id: string) {
 </script>
 
 <template>
-  <div class="list">
-    <p v-if="loading">Loading transactions…</p>
-    <p v-else-if="transactions.length === 0">No transactions yet.</p>
+  <div class="card list">
+    <p v-if="loading" class="empty">Loading transactions…</p>
+    <p v-else-if="transactions.length === 0" class="empty">No transactions yet.</p>
     <table v-else>
       <thead>
         <tr>
@@ -94,18 +94,18 @@ async function remove(id: string) {
             <td><input v-model="editDescription" type="text" /></td>
             <td :class="{ income: t.amount > 0, expense: t.amount < 0 }">{{ formatAmount(t) }}</td>
             <td class="actions">
-              <button type="button" @click="saveEdit(t.id)">Save</button>
-              <button type="button" @click="cancelEdit">Cancel</button>
+              <button type="button" class="btn-ghost" @click="saveEdit(t.id)">Save</button>
+              <button type="button" class="btn-ghost" @click="cancelEdit">Cancel</button>
             </td>
           </template>
           <template v-else>
             <td>{{ formatDate(t.date) }}</td>
-            <td>{{ capitalize(t.category) }}</td>
+            <td><span class="badge">{{ capitalize(t.category) }}</span></td>
             <td>{{ t.description }}</td>
             <td :class="{ income: t.amount > 0, expense: t.amount < 0 }">{{ formatAmount(t) }}</td>
             <td class="actions">
-              <button type="button" @click="startEdit(t)">Edit</button>
-              <button type="button" @click="remove(t.id)">Delete</button>
+              <button type="button" class="btn-ghost" @click="startEdit(t)">Edit</button>
+              <button type="button" class="btn-danger-ghost" @click="remove(t.id)">Delete</button>
             </td>
           </template>
         </tr>
@@ -117,6 +117,12 @@ async function remove(id: string) {
 <style scoped>
 .list {
   margin-top: 1.5rem;
+  padding: 0.5rem 1.5rem;
+}
+
+.empty {
+  padding: 1.5rem 0;
+  text-align: center;
 }
 
 table {
@@ -125,22 +131,35 @@ table {
   text-align: left;
 }
 
-th,
-td {
-  padding: 0.5rem;
+th {
+  padding: 0.75rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
 
+td {
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
 .income {
-  color: #1e8e3e;
+  color: var(--income);
+  font-weight: 600;
 }
 
 .expense {
-  color: #c0392b;
+  color: var(--expense);
+  font-weight: 600;
 }
 
 .actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 </style>
