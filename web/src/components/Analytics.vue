@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Bar, Doughnut } from "vue-chartjs";
 import {
   ArcElement,
@@ -25,7 +25,24 @@ const PERIODS: Array<{ value: Period; label: string }> = [
 const transactionsStore = useTransactionsStore();
 const period = ref<Period>("month");
 
+// Bumped whenever the OS color scheme flips, so computed properties that read
+// cssVar() re-evaluate — getComputedStyle() isn't reactive on its own.
+const colorSchemeVersion = ref(0);
+const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+function onColorSchemeChange() {
+  colorSchemeVersion.value++;
+}
+
+onMounted(() => {
+  colorSchemeQuery.addEventListener("change", onColorSchemeChange);
+});
+
+onUnmounted(() => {
+  colorSchemeQuery.removeEventListener("change", onColorSchemeChange);
+});
+
 function cssVar(name: string): string {
+  colorSchemeVersion.value;
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
