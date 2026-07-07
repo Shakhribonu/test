@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
-import { bucketTrend, filterByPeriod, groupExpensesByCategory } from "./analytics";
+import { bucketTrend, categoryColorVar, filterByPeriod, groupExpensesByCategory } from "./analytics";
 import type { Transaction } from "./types";
 
 function tx(overrides: Partial<Transaction>): Transaction {
@@ -112,5 +112,30 @@ describe("bucketTrend", () => {
       { key: "2026-05", label: "May 2026", income: 0, expense: 100 },
       { key: "2026-07", label: "Jul 2026", income: 0, expense: 50 },
     ]);
+  });
+
+  it("buckets by week (ISO Monday-start, UTC) for the '3months' period", () => {
+    const transactions = [
+      tx({ amount: -100, date: Timestamp.fromDate(new Date("2026-07-06T08:00:00Z")) }), // Monday
+      tx({ amount: 500, date: Timestamp.fromDate(new Date("2026-07-12T20:00:00Z")) }), // Sunday (same week)
+      tx({ amount: -200, date: Timestamp.fromDate(new Date("2026-07-13T08:00:00Z")) }), // Monday (next week)
+    ];
+    expect(bucketTrend(transactions, "3months")).toEqual([
+      { key: "2026-07-06", label: "Jul 6", income: 500, expense: 100 },
+      { key: "2026-07-13", label: "Jul 13", income: 0, expense: 200 },
+    ]);
+  });
+});
+
+describe("categoryColorVar", () => {
+  it("returns the CSS var name for a known category", () => {
+    expect(categoryColorVar("food")).toBe("--chart-food");
+    expect(categoryColorVar("transport")).toBe("--chart-transport");
+  });
+
+  it("falls back to '--chart-other' for unknown/garbage category strings", () => {
+    expect(categoryColorVar("unknown")).toBe("--chart-other");
+    expect(categoryColorVar("garbage")).toBe("--chart-other");
+    expect(categoryColorVar("")).toBe("--chart-other");
   });
 });
