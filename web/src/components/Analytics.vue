@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { Bar, Doughnut } from "vue-chartjs";
+import {
+  ArcElement,
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LinearScale,
+  Tooltip,
+} from "chart.js";
+import { useTransactionsStore } from "../stores/transactions";
+import { capitalize, formatAmount } from "../format";
+import { bucketTrend, categoryColorVar, filterByPeriod, groupExpensesByCategory, type Period } from "../analytics";
+
+ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Legend, Tooltip);
+
+const PERIODS: Array<{ value: Period; label: string }> = [
+  { value: "month", label: "Month" },
+  { value: "3months", label: "3mo" },
+  { value: "all", label: "All" },
+];
+
+const transactionsStore = useTransactionsStore();
+const period = ref<Period>("month");
+
+function cssVar(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+const filtered = computed(() => filterByPeriod(transactionsStore.transactions, period.value));
+const currency = computed(() => filtered.value[0]?.currency ?? "USD");
+
+const incomeTotal = computed(() =>
+  filtered.value.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0)
+);
+const expenseTotal = computed(() =>
+  filtered.value.filter((t) => t.amount < 0).reduce((sum, t) => sum + t.amount, 0)
+);
+const netTotal = computed(() => incomeTotal.value + expenseTotal.value);
+
+const categoryTotals = computed(() => groupExpensesByCategory(filtered.value));
+const totalExpense = computed(() => categoryTotals.value.reduce((sum, c) => sum + c.amount, 0));
+const trendBuckets = computed(() => bucketTrend(filtered.value, period.value));
+
+const donutData = computed(() => ({
+  labels: categoryTotals.value.map((c) => capitalize(c.category)),
+  datasets: [
+    {
+      data: categoryTotals.value.map((c) => c.amount / 100),
+      backgroundColor: categoryTotals.value.map((c) => cssVar(categoryColorVar(c.category))),
+      borderWidth: 0,
+    },
+  ],
+}));
+
+const donutOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx: any) => `${ctx.label}: ${ctx.parsed.toFixed(2)} ${currency.value}`,
+      },
+    },
+  },
+}));
+
+const trendData = computed(() => ({
+  labels: trendBuckets.value.map((b) => b.label),
+  datasets: [
+    {
+      label: "Income",
+      data: trendBuckets.value.map((b) => b.income / 100),
+      backgroundColor: cssVar("--income"),
+      borderRadius: 4,
+    },
+    {
+      label: "Expense",
+      data: trendBuckets.value.map((b) => b.expense / 100),
+      backgroundColor: cssVar("--expense"),
+      borderRadius: 4,
+    },
+  ],
+}));
+
+const trendOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  scales: { y: { beginAtZero: true } },
+  plugins: {
+    legend: { position: "bottom" as const },
+    tooltip: {
+      callbacks: {
+        label: (ctx: any) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} ${currency.value}`,
+      },
+    },
+  },
+}));
+</script>
+
+<template>
+  <div class="analytics">
+    <div class="tabs period-tabs">
+      <button
+        v-for="p in PERIODS"
+        :key="p.value"
+        type="button"
+        class="tab"
+        :class="{ active: period === p.value }"
+        @click="period = p.value"
+      >
+        {{ p.label }}
+      </button>
+    </div>
+
+    <div v-if="!transactionsStore.loading && filtered.length === 0" class="card empty-state">
+      <p>No transactions in this period.</p>
+    </div>
+
+    <template v-else>
+      <div class="stat-row">
+        <div class="card stat-tile income">
+          <div class="label">Income</div>
+          <div class="value">{{ formatAmount({ amount: incomeTotal, currency }) }}</div>
+        </div>
+        <div class="card stat-tile expense">
+          <div class="label">Expenses</div>
+          <div class="value">{{ formatAmount({ amount: expenseTotal, currency }) }}</div>
+        </div>
+        <div class="card stat-tile">
+          <div class="label">Net</div>
+          <div class="value">{{ formatAmount({ amount: netTotal, currency }) }}</div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <h3>By category</h3>
+        <div v-if="categoryTotals.length === 0" class="empty-state">
+          <p>No expenses in this period.</p>
+        </div>
+        <div v-else class="donut-row">
+          <div class="donut-chart">
+            <Doughnut :data="donutData" :options="donutOptions" />
+          </div>
+          <ul class="legend">
+            <li v-for="c in categoryTotals" :key="c.category">
+              <span class="dot" :style="{ background: cssVar(categoryColorVar(c.category)) }"></span>
+              {{ capitalize(c.category) }} — {{ Math.round((c.amount / totalExpense) * 100) }}%
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <h3>Income vs. expense</h3>
+        <div class="trend-chart">
+          <Bar :data="trendData" :options="trendOptions" />
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.analytics {
+  margin-top: 1.5rem;
+}
+
+.period-tabs {
+  margin-bottom: 1rem;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.stat-tile {
+  padding: 0.9rem 1rem;
+}
+
+.stat-tile .label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.stat-tile .value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+}
+
+.stat-tile.income .value {
+  color: var(--income);
+}
+
+.stat-tile.expense .value {
+  color: var(--expense);
+}
+
+.chart-card {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.chart-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.donut-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.donut-chart {
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.trend-chart {
+  height: 220px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.legend .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+
+.empty-state {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+</style>
