@@ -1,6 +1,13 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
-import { bucketTrend, categoryColorVar, filterByPeriod, groupExpensesByCategory } from "./analytics";
+import {
+  bucketTrend,
+  categoryColorVar,
+  filterByPeriod,
+  groupExpensesByCategory,
+  monthOverMonthComparison,
+  sumExpensesByCategory,
+} from "./analytics";
 import type { Transaction } from "./types";
 
 function tx(overrides: Partial<Transaction>): Transaction {
@@ -43,6 +50,20 @@ describe("filterByPeriod", () => {
       tx({ id: "b", date: Timestamp.fromDate(new Date("2020-01-01T00:00:00Z")) }),
     ];
     expect(filterByPeriod(transactions, "all", now)).toHaveLength(2);
+  });
+
+  it("keeps only transactions inside an inclusive custom range", () => {
+    const transactions = [
+      tx({ id: "a", date: Timestamp.fromDate(new Date("2026-06-10T00:00:00Z")) }),
+      tx({ id: "b", date: Timestamp.fromDate(new Date("2026-06-20T00:00:00Z")) }),
+      tx({ id: "c", date: Timestamp.fromDate(new Date("2026-07-01T00:00:00Z")) }),
+    ];
+    const customRange = { from: new Date("2026-06-05T00:00:00Z"), to: new Date("2026-06-25T00:00:00Z") };
+    expect(filterByPeriod(transactions, "custom", now, customRange).map((t) => t.id)).toEqual(["a", "b"]);
+  });
+
+  it("returns an empty array for 'custom' with no range given", () => {
+    expect(filterByPeriod([tx({})], "custom", now, null)).toEqual([]);
   });
 });
 
@@ -137,5 +158,83 @@ describe("categoryColorVar", () => {
     expect(categoryColorVar("unknown")).toBe("--chart-other");
     expect(categoryColorVar("garbage")).toBe("--chart-other");
     expect(categoryColorVar("")).toBe("--chart-other");
+  });
+});
+
+describe("bucketTrend with a custom range", () => {
+  it("buckets by day for a short custom range", () => {
+    const transactions = [
+      tx({ amount: -100, date: Timestamp.fromDate(new Date("2026-06-10T08:00:00Z")) }),
+      tx({ amount: -50, date: Timestamp.fromDate(new Date("2026-06-11T08:00:00Z")) }),
+    ];
+    const customRange = { from: new Date("2026-06-01T00:00:00Z"), to: new Date("2026-06-20T00:00:00Z") };
+    expect(bucketTrend(transactions, "custom", customRange)).toEqual([
+      { key: "2026-06-10", label: "Jun 10", income: 0, expense: 100 },
+      { key: "2026-06-11", label: "Jun 11", income: 0, expense: 50 },
+    ]);
+  });
+
+  it("buckets by month for a long custom range", () => {
+    const transactions = [
+      tx({ amount: -100, date: Timestamp.fromDate(new Date("2026-01-15T00:00:00Z")) }),
+      tx({ amount: -50, date: Timestamp.fromDate(new Date("2026-06-15T00:00:00Z")) }),
+    ];
+    const customRange = { from: new Date("2026-01-01T00:00:00Z"), to: new Date("2026-07-01T00:00:00Z") };
+    expect(bucketTrend(transactions, "custom", customRange)).toEqual([
+      { key: "2026-01", label: "Jan 2026", income: 0, expense: 100 },
+      { key: "2026-06", label: "Jun 2026", income: 0, expense: 50 },
+    ]);
+  });
+});
+
+describe("sumExpensesByCategory", () => {
+  it("sums absolute expense amounts per category and ignores income", () => {
+    const transactions = [
+      tx({ category: "food", amount: -500 }),
+      tx({ category: "food", amount: -300 }),
+      tx({ category: "transport", amount: -200 }),
+      tx({ category: "salary", amount: 200000 }),
+    ];
+    expect(sumExpensesByCategory(transactions)).toEqual({ food: 800, transport: 200 });
+  });
+
+  it("returns an empty object for no expenses", () => {
+    expect(sumExpensesByCategory([tx({ amount: 500 })])).toEqual({});
+  });
+});
+
+describe("monthOverMonthComparison", () => {
+  const now = new Date("2026-07-15T00:00:00Z");
+
+  it("compares this calendar month's expenses against last calendar month's", () => {
+    const transactions = [
+      tx({ category: "food", amount: -1000, date: Timestamp.fromDate(new Date("2026-07-05T00:00:00Z")) }),
+      tx({ category: "food", amount: -500, date: Timestamp.fromDate(new Date("2026-06-05T00:00:00Z")) }),
+      tx({ category: "transport", amount: -200, date: Timestamp.fromDate(new Date("2026-07-10T00:00:00Z")) }),
+    ];
+    const result = monthOverMonthComparison(transactions, now);
+
+    expect(result.thisMonthTotal).toBe(1200);
+    expect(result.lastMonthTotal).toBe(500);
+    expect(result.deltaPct).toBeCloseTo(140);
+    expect(result.categories).toEqual([
+      { category: "food", thisMonth: 1000, lastMonth: 500, deltaPct: 100 },
+      { category: "transport", thisMonth: 200, lastMonth: 0, deltaPct: null },
+    ]);
+  });
+
+  it("reports a null delta when last month had no spending in that category", () => {
+    const transactions = [tx({ category: "food", amount: -100, date: Timestamp.fromDate(new Date("2026-07-05T00:00:00Z")) })];
+    const result = monthOverMonthComparison(transactions, now);
+    expect(result.deltaPct).toBeNull();
+    expect(result.categories).toEqual([{ category: "food", thisMonth: 100, lastMonth: 0, deltaPct: null }]);
+  });
+
+  it("excludes transactions outside the two-month window", () => {
+    const transactions = [tx({ category: "food", amount: -100, date: Timestamp.fromDate(new Date("2026-05-05T00:00:00Z")) })];
+    const result = monthOverMonthComparison(transactions, now);
+    expect(result.thisMonthTotal).toBe(0);
+    expect(result.lastMonthTotal).toBe(0);
+    expect(result.categories).toEqual([]);
   });
 });

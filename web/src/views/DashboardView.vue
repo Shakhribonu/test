@@ -4,16 +4,19 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import { useAccountStore } from "../stores/account";
 import { useTransactionsStore } from "../stores/transactions";
+import { useBudgetsStore } from "../stores/budgets";
 import TransactionList from "../components/TransactionList.vue";
 import Analytics from "../components/Analytics.vue";
+import Budgets from "../components/Budgets.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
 const accountStore = useAccountStore();
 const transactionsStore = useTransactionsStore();
+const budgetsStore = useBudgetsStore();
 
 const linkCode = ref("");
-const activeTab = ref<"transactions" | "analytics">("transactions");
+const activeTab = ref<"transactions" | "analytics" | "budgets">("transactions");
 
 onMounted(() => {
   accountStore.checkLink();
@@ -24,6 +27,7 @@ watch(
   (userId) => {
     if (userId) {
       transactionsStore.subscribe(userId);
+      budgetsStore.subscribe(userId);
     }
   },
   { immediate: true }
@@ -31,6 +35,7 @@ watch(
 
 onUnmounted(() => {
   transactionsStore.unsubscribeAll();
+  budgetsStore.unsubscribeAll();
 });
 
 async function submitLinkCode() {
@@ -86,10 +91,19 @@ async function handleSignOut() {
         >
           Analytics
         </button>
+        <button
+          type="button"
+          class="tab"
+          :class="{ active: activeTab === 'budgets' }"
+          @click="activeTab = 'budgets'"
+        >
+          Budgets
+        </button>
       </div>
 
       <TransactionList v-if="activeTab === 'transactions'" />
-      <Analytics v-else />
+      <Analytics v-else-if="activeTab === 'analytics'" />
+      <Budgets v-else />
     </section>
   </main>
 </template>

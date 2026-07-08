@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useTransactionsStore } from "../stores/transactions";
@@ -12,6 +12,45 @@ const transactionsStore = useTransactionsStore();
 const editingId = ref<string | null>(null);
 const editCategory = ref("");
 const editDescription = ref("");
+
+const searchText = ref("");
+const filterCategory = ref("");
+const minAmount = ref("");
+const maxAmount = ref("");
+
+const hasActiveFilters = computed(
+  () => searchText.value !== "" || filterCategory.value !== "" || minAmount.value !== "" || maxAmount.value !== ""
+);
+
+function clearFilters() {
+  searchText.value = "";
+  filterCategory.value = "";
+  minAmount.value = "";
+  maxAmount.value = "";
+}
+
+const filteredTransactions = computed(() => {
+  const search = searchText.value.trim().toLowerCase();
+  const min = minAmount.value === "" ? null : Number.parseFloat(minAmount.value);
+  const max = maxAmount.value === "" ? null : Number.parseFloat(maxAmount.value);
+
+  return transactionsStore.transactions.filter((t) => {
+    if (search && !t.description.toLowerCase().includes(search) && !t.category.toLowerCase().includes(search)) {
+      return false;
+    }
+    if (filterCategory.value && t.category !== filterCategory.value) {
+      return false;
+    }
+    const absValue = Math.abs(t.amount) / 100;
+    if (min !== null && Number.isFinite(min) && absValue < min) {
+      return false;
+    }
+    if (max !== null && Number.isFinite(max) && absValue > max) {
+      return false;
+    }
+    return true;
+  });
+});
 
 function startEdit(transaction: Transaction) {
   editingId.value = transaction.id;
@@ -40,21 +79,34 @@ async function remove(id: string) {
 </script>
 
 <template>
-  <div class="card list">
-    <p v-if="transactionsStore.loading" class="empty">Loading transactions…</p>
-    <p v-else-if="transactionsStore.transactions.length === 0" class="empty">No transactions yet.</p>
-    <table v-else>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Category</th>
-          <th>Description</th>
-          <th>Amount</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="t in transactionsStore.transactions" :key="t.id">
+  <div>
+    <div v-if="!transactionsStore.loading && transactionsStore.transactions.length > 0" class="filter-bar">
+      <input v-model="searchText" type="search" placeholder="Search description or category…" />
+      <select v-model="filterCategory">
+        <option value="">All categories</option>
+        <option v-for="c in CATEGORIES" :key="c" :value="c">{{ capitalize(c) }}</option>
+      </select>
+      <input v-model="minAmount" type="number" min="0" step="0.01" placeholder="Min" class="amount-input" />
+      <input v-model="maxAmount" type="number" min="0" step="0.01" placeholder="Max" class="amount-input" />
+      <button v-if="hasActiveFilters" type="button" class="btn-ghost" @click="clearFilters">Clear filters</button>
+    </div>
+
+    <div class="card list">
+      <p v-if="transactionsStore.loading" class="empty">Loading transactions…</p>
+      <p v-else-if="transactionsStore.transactions.length === 0" class="empty">No transactions yet.</p>
+      <p v-else-if="filteredTransactions.length === 0" class="empty">No transactions match your filters.</p>
+      <table v-else>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in filteredTransactions" :key="t.id">
           <template v-if="editingId === t.id">
             <td>{{ formatDate(t.date) }}</td>
             <td>
@@ -79,9 +131,10 @@ async function remove(id: string) {
               <button type="button" class="btn-danger-ghost" @click="remove(t.id)">Delete</button>
             </td>
           </template>
-        </tr>
-      </tbody>
-    </table>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

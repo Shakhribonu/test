@@ -12,7 +12,15 @@ import {
 } from "chart.js";
 import { useTransactionsStore } from "../stores/transactions";
 import { capitalize, formatAmount } from "../format";
-import { bucketTrend, categoryColorVar, filterByPeriod, groupExpensesByCategory, type Period } from "../analytics";
+import {
+  bucketTrend,
+  categoryColorVar,
+  filterByPeriod,
+  groupExpensesByCategory,
+  monthOverMonthComparison,
+  type DateRange,
+  type Period,
+} from "../analytics";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Legend, Tooltip);
 
@@ -20,10 +28,25 @@ const PERIODS: Array<{ value: Period; label: string }> = [
   { value: "month", label: "Month" },
   { value: "3months", label: "3mo" },
   { value: "all", label: "All" },
+  { value: "custom", label: "Custom" },
 ];
 
 const transactionsStore = useTransactionsStore();
 const period = ref<Period>("month");
+
+const customFrom = ref("");
+const customTo = ref("");
+const customRange = computed<DateRange | null>(() => {
+  if (!customFrom.value || !customTo.value) {
+    return null;
+  }
+  const from = new Date(`${customFrom.value}T00:00:00Z`);
+  const to = new Date(`${customTo.value}T23:59:59.999Z`);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
+    return null;
+  }
+  return { from, to };
+});
 
 // Bumped whenever the OS color scheme flips, so computed properties that read
 // cssVar() re-evaluate — getComputedStyle() isn't reactive on its own.
@@ -46,8 +69,11 @@ function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-const filtered = computed(() => filterByPeriod(transactionsStore.transactions, period.value));
-const currency = computed(() => filtered.value[0]?.currency ?? "USD");
+const filtered = computed(() =>
+  filterByPeriod(transactionsStore.transactions, period.value, new Date(), customRange.value)
+);
+const currency = computed(() => filtered.value[0]?.currency ?? transactionsStore.transactions[0]?.currency ?? "USD");
+const monthComparison = computed(() => monthOverMonthComparison(transactionsStore.transactions));
 
 const incomeTotal = computed(() =>
   filtered.value.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0)
@@ -59,7 +85,7 @@ const netTotal = computed(() => incomeTotal.value + expenseTotal.value);
 
 const categoryTotals = computed(() => groupExpensesByCategory(filtered.value));
 const totalExpense = computed(() => categoryTotals.value.reduce((sum, c) => sum + c.amount, 0));
-const trendBuckets = computed(() => bucketTrend(filtered.value, period.value));
+const trendBuckets = computed(() => bucketTrend(filtered.value, period.value, customRange.value));
 
 const donutData = computed(() => ({
   labels: categoryTotals.value.map((c) => capitalize(c.category)),
@@ -120,20 +146,48 @@ const trendOptions = computed(() => ({
 
 <template>
   <div class="analytics">
-    <div class="tabs period-tabs">
-      <button
-        v-for="p in PERIODS"
-        :key="p.value"
-        type="button"
-        class="tab"
-        :class="{ active: period === p.value }"
-        @click="period = p.value"
-      >
-        {{ p.label }}
-      </button>
+    <div class="period-row">
+      <div class="tabs period-tabs">
+        <button
+          v-for="p in PERIODS"
+          :key="p.value"
+          type="button"
+          class="tab"
+          :class="{ active: period === p.value }"
+          @click="period = p.value"
+        >
+          {{ p.label }}
+        </button>
+      </div>
+      <div v-if="period === 'custom'" class="custom-range">
+        <input v-model="customFrom" type="date" />
+        <span>to</span>
+        <input v-model="customTo" type="date" />
+      </div>
     </div>
 
-    <div v-if="!transactionsStore.loading && filtered.length === 0" class="card empty-state">
+    <div class="card insight-card">
+      <span>This month vs last month:</span>
+      <strong v-if="monthComparison.deltaPct === null">no spending last month to compare</strong>
+      <strong v-else :class="monthComparison.deltaPct > 0 ? 'expense' : 'income'">
+        {{ monthComparison.deltaPct > 0 ? "▲" : "▼" }} {{ Math.abs(Math.round(monthComparison.deltaPct)) }}%
+      </strong>
+      <span v-if="monthComparison.categories.length" class="insight-detail">
+        Biggest change:
+        {{ capitalize(monthComparison.categories[0].category) }}
+        <template v-if="monthComparison.categories[0].deltaPct === null">(new this month)</template>
+        <template v-else>
+          {{ monthComparison.categories[0].deltaPct > 0 ? "up" : "down" }}
+          {{ Math.abs(Math.round(monthComparison.categories[0].deltaPct)) }}%
+        </template>
+      </span>
+    </div>
+
+    <div v-if="period === 'custom' && !customRange" class="card empty-state">
+      <p>Pick a start and end date to see this range.</p>
+    </div>
+
+    <div v-else-if="!transactionsStore.loading && filtered.length === 0" class="card empty-state">
       <p>No transactions in this period.</p>
     </div>
 
@@ -186,8 +240,56 @@ const trendOptions = computed(() => ({
   margin-top: 1.5rem;
 }
 
-.period-tabs {
+.period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.period-tabs {
+  margin-bottom: 0;
+}
+
+.custom-range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.custom-range input {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.insight-card {
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.insight-card strong {
+  font-size: 0.95rem;
+}
+
+.insight-card strong.income {
+  color: var(--income);
+}
+
+.insight-card strong.expense {
+  color: var(--expense);
+}
+
+.insight-detail {
+  margin-left: auto;
 }
 
 .stat-row {
