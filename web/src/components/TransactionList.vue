@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useTransactionsStore } from "../stores/transactions";
-import { CATEGORIES } from "../categories";
+import { CATEGORIES, categoryIcon } from "../categories";
 import { capitalize, formatAmount, formatDate } from "../format";
 import type { Transaction } from "../types";
 
@@ -123,7 +123,11 @@ async function remove(id: string) {
           </template>
           <template v-else>
             <td>{{ formatDate(t.date) }}</td>
-            <td><span class="badge">{{ capitalize(t.category) }}</span></td>
+            <td>
+              <span class="cat-pill" :class="'cat-pill-' + t.category">
+                <span class="icon">{{ categoryIcon(t.category) }}</span>{{ capitalize(t.category) }}
+              </span>
+            </td>
             <td>{{ t.description }}</td>
             <td :class="{ income: t.amount > 0, expense: t.amount < 0 }">{{ formatAmount(t) }}</td>
             <td class="actions">

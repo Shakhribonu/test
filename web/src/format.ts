@@ -1,10 +1,18 @@
 import type { Transaction } from "./types";
 
+function formatMagnitude(value: number): string {
+  return value % 1 === 0
+    ? value.toLocaleString("en-US", { maximumFractionDigits: 0 })
+    : value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function formatMoney(amountInSmallestUnit: number, currency: string): string {
+  return `${formatMagnitude(Math.abs(amountInSmallestUnit) / 100)} ${currency}`;
+}
+
 export function formatAmount(transaction: Pick<Transaction, "amount" | "currency">): string {
-  const isExpense = transaction.amount < 0;
-  const absValue = Math.abs(transaction.amount) / 100;
-  const sign = isExpense ? "-" : "+";
-  return `${sign}${absValue.toFixed(2)} ${transaction.currency}`;
+  const sign = transaction.amount < 0 ? "-" : "+";
+  return `${sign}${formatMoney(transaction.amount, transaction.currency)}`;
 }
 
 export function formatDate(timestamp: Transaction["date"]): string {

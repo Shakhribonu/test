@@ -1,80 +1,81 @@
 :root {
-  --bg: #f6f7f5;
-  --surface: #ffffff;
-  --surface-hover: #f1f3f0;
-  --text: #1f2a24;
-  --text-muted: #667066;
-  --border: #e2e6e1;
+  --bg: #0a0e14;
+  --surface: #131a24;
+  --surface-hover: #1b2431;
+  --text: #eef1f6;
+  --text-muted: #7c8698;
+  --border: #232c3a;
 
-  --accent: #0f9d78;
-  --accent-hover: #0c8265;
-  --accent-soft: #e3f6ee;
-  --accent-contrast: #ffffff;
+  --accent: #34d399;
+  --accent-hover: #4ade9e;
+  --accent-soft: #143528;
+  --accent-contrast: #06120d;
 
-  --income: #0f9d58;
-  --expense: #d64545;
-  --danger: #d64545;
-  --danger-soft: #fbe9e9;
-  --warning: #b45309;
-  --warning-soft: #fdf0e0;
-  --chart-food: #2a78d6;
-  --chart-transport: #1baf7a;
-  --chart-shopping: #eda100;
-  --chart-bills: #008300;
-  --chart-entertainment: #4a3aa7;
-  --chart-health: #e34948;
-  --chart-salary: #e87ba4;
-  --chart-transfer: #eb6834;
-  --chart-other: #898781;
+  --income: #34d399;
+  --expense: #ff6b6b;
+  --danger: #ff6b6b;
+  --danger-soft: #331616;
+  --warning: #f5a623;
+  --warning-soft: #332714;
+  --chart-food: #3987e5;
+  --chart-transport: #22c99a;
+  --chart-shopping: #eab308;
+  --chart-bills: #22c55e;
+  --chart-entertainment: #a78bfa;
+  --chart-health: #f87171;
+  --chart-salary: #f472b6;
+  --chart-transfer: #fb923c;
+  --chart-other: #94a3b8;
 
-  --radius-sm: 6px;
-  --radius: 12px;
-  --radius-lg: 18px;
-  --shadow: 0 1px 2px rgba(20, 30, 25, 0.04), 0 8px 24px rgba(20, 30, 25, 0.06);
+  --radius-sm: 8px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
 
   --sans: "Manrope", system-ui, "Segoe UI", Roboto, sans-serif;
 
   font: 16px/1.5 var(--sans);
-  color-scheme: light dark;
+  color-scheme: dark light;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --bg: #121513;
-    --surface: #1b1f1c;
-    --surface-hover: #232823;
-    --text: #e7ebe7;
-    --text-muted: #8b978c;
-    --border: #2b302c;
+    --bg: #f5f6f4;
+    --surface: #ffffff;
+    --surface-hover: #eef0ec;
+    --text: #171e18;
+    --text-muted: #667066;
+    --border: #e2e6e1;
 
-    --accent: #34d399;
-    --accent-hover: #4ade9e;
-    --accent-soft: #163229;
-    --accent-contrast: #0b1410;
+    --accent: #0f9d78;
+    --accent-hover: #0c8265;
+    --accent-soft: #e3f6ee;
+    --accent-contrast: #ffffff;
 
-    --income: #34d399;
-    --expense: #f47272;
-    --danger: #f47272;
-    --danger-soft: #2e1a1a;
-    --warning: #f5a623;
-    --warning-soft: #332714;
-    --chart-food: #3987e5;
-    --chart-transport: #199e70;
-    --chart-shopping: #c98500;
-    --chart-bills: #008300;
-    --chart-entertainment: #9085e9;
-    --chart-health: #e66767;
-    --chart-salary: #d55181;
-    --chart-transfer: #d95926;
-    --chart-other: #898781;
+    --income: #0f9d58;
+    --expense: #d64545;
+    --danger: #d64545;
+    --danger-soft: #fbe9e9;
+    --warning: #b45309;
+    --warning-soft: #fdf0e0;
+    --chart-food: #2a78d6;
+    --chart-transport: #1baf7a;
+    --chart-shopping: #d97706;
+    --chart-bills: #16a34a;
+    --chart-entertainment: #7c3aed;
+    --chart-health: #dc2626;
+    --chart-salary: #db2777;
+    --chart-transfer: #ea580c;
+    --chart-other: #78716c;
 
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow: 0 1px 2px rgba(20, 30, 25, 0.05), 0 8px 24px rgba(20, 30, 25, 0.08);
   }
 }
 
@@ -91,9 +92,10 @@ h1,
 h2,
 h3 {
   font-family: var(--sans);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 p {
@@ -229,31 +231,6 @@ select:focus {
   box-shadow: var(--shadow);
 }
 
-/* Progress bars */
-
-.progress-track {
-  width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-hover);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: width 0.2s ease, background-color 0.2s ease;
-}
-
-.progress-fill.warn {
-  background: var(--warning);
-}
-
-.progress-fill.over {
-  background: var(--expense);
-}
-
 /* Filter bar */
 
 .filter-bar {
@@ -270,6 +247,153 @@ select:focus {
   font-size: 0.85rem;
 }
 
+.filter-bar input[type="search"] {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+}
+
 .filter-bar .amount-input {
   width: 6.5rem;
+}
+
+/* Delta chips */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.chip.good {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chip.bad {
+  background: var(--danger-soft);
+  color: var(--expense);
+}
+
+/* Category pills — soft-fill background derived from each category's chart color */
+
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem 0.28rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cat-pill .icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.cat-pill-food {
+  background: color-mix(in srgb, var(--chart-food) 18%, var(--surface));
+  color: var(--chart-food);
+}
+
+.cat-pill-transport {
+  background: color-mix(in srgb, var(--chart-transport) 18%, var(--surface));
+  color: var(--chart-transport);
+}
+
+.cat-pill-shopping {
+  background: color-mix(in srgb, var(--chart-shopping) 18%, var(--surface));
+  color: var(--chart-shopping);
+}
+
+.cat-pill-bills {
+  background: color-mix(in srgb, var(--chart-bills) 18%, var(--surface));
+  color: var(--chart-bills);
+}
+
+.cat-pill-entertainment {
+  background: color-mix(in srgb, var(--chart-entertainment) 18%, var(--surface));
+  color: var(--chart-entertainment);
+}
+
+.cat-pill-health {
+  background: color-mix(in srgb, var(--chart-health) 18%, var(--surface));
+  color: var(--chart-health);
+}
+
+.cat-pill-salary {
+  background: color-mix(in srgb, var(--chart-salary) 18%, var(--surface));
+  color: var(--chart-salary);
+}
+
+.cat-pill-transfer {
+  background: color-mix(in srgb, var(--chart-transfer) 18%, var(--surface));
+  color: var(--chart-transfer);
+}
+
+.cat-pill-other {
+  background: color-mix(in srgb, var(--chart-other) 18%, var(--surface));
+  color: var(--chart-other);
+}
+
+/* Budget rings */
+
+.ring-row {
+  display: flex;
+  gap: 1.6rem;
+  flex-wrap: wrap;
+}
+
+.ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 84px;
+}
+
+.ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring .icon {
+  font-size: 1.5rem;
+  z-index: 1;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring-amount {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ring-amount .unit {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ring-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }

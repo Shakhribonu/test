@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from "chart.js";
 import { useTransactionsStore } from "../stores/transactions";
+import { categoryIcon } from "../categories";
 import { capitalize, formatAmount } from "../format";
 import {
   bucketTrend,
@@ -167,14 +168,14 @@ const trendOptions = computed(() => ({
     </div>
 
     <div class="card insight-card">
-      <span>This month vs last month:</span>
-      <strong v-if="monthComparison.deltaPct === null">no spending last month to compare</strong>
-      <strong v-else :class="monthComparison.deltaPct > 0 ? 'expense' : 'income'">
+      <span>This month vs last month</span>
+      <span v-if="monthComparison.deltaPct === null" class="chip">no data</span>
+      <span v-else class="chip" :class="monthComparison.deltaPct > 0 ? 'bad' : 'good'">
         {{ monthComparison.deltaPct > 0 ? "▲" : "▼" }} {{ Math.abs(Math.round(monthComparison.deltaPct)) }}%
-      </strong>
+      </span>
       <span v-if="monthComparison.categories.length" class="insight-detail">
         Biggest change:
-        {{ capitalize(monthComparison.categories[0].category) }}
+        {{ categoryIcon(monthComparison.categories[0].category) }} {{ capitalize(monthComparison.categories[0].category) }}
         <template v-if="monthComparison.categories[0].deltaPct === null">(new this month)</template>
         <template v-else>
           {{ monthComparison.categories[0].deltaPct > 0 ? "up" : "down" }}
@@ -219,7 +220,8 @@ const trendOptions = computed(() => ({
           <ul class="legend">
             <li v-for="c in categoryTotals" :key="c.category">
               <span class="dot" :style="{ background: cssVar(categoryColorVar(c.category)) }"></span>
-              {{ capitalize(c.category) }} — {{ Math.round((c.amount / totalExpense) * 100) }}%
+              {{ categoryIcon(c.category) }} {{ capitalize(c.category) }}
+              <span class="pct">{{ Math.round((c.amount / totalExpense) * 100) }}%</span>
             </li>
           </ul>
         </div>
@@ -270,51 +272,41 @@ const trendOptions = computed(() => ({
   margin-bottom: 1rem;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.6rem;
   font-size: 0.85rem;
   color: var(--text-muted);
 }
 
-.insight-card strong {
-  font-size: 0.95rem;
-}
-
-.insight-card strong.income {
-  color: var(--income);
-}
-
-.insight-card strong.expense {
-  color: var(--expense);
-}
-
 .insight-detail {
   margin-left: auto;
+  font-size: 0.8rem;
 }
 
 .stat-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
 }
 
 .stat-tile {
-  padding: 0.9rem 1rem;
+  padding: 1.1rem 1.2rem;
 }
 
 .stat-tile .label {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
   font-weight: 700;
 }
 
 .stat-tile .value {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin-top: 0.15rem;
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin-top: 0.3rem;
+  letter-spacing: -0.01em;
 }
 
 .stat-tile.income .value {
@@ -362,12 +354,25 @@ const trendOptions = computed(() => ({
   color: var(--text);
 }
 
+.legend li {
+  display: flex;
+  align-items: center;
+}
+
 .legend .dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   margin-right: 0.4rem;
+  flex-shrink: 0;
+}
+
+.legend .pct {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .empty-state {
