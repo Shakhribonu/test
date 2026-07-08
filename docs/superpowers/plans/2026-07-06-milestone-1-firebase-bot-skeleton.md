@@ -188,10 +188,14 @@ Then overwrite the generated `functions/package.json` with:
 ```js
 module.exports = {
   preset: "ts-jest",
+  
+  
   testEnvironment: "node",
   rootDir: ".",
   testMatch: ["<rootDir>/test/**/*.test.ts"],
 };
+
+
 ```
 
 `functions/.gitignore`:
