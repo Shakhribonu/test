@@ -168,6 +168,22 @@ button:disabled {
   background: var(--danger-soft);
 }
 
+.btn-danger {
+  background: transparent;
+  color: var(--expense);
+  border: 1px solid color-mix(in srgb, var(--expense) 45%, transparent);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--expense);
+}
+
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+}
+
 /* Inputs */
 
 input,
@@ -280,20 +296,19 @@ select:focus {
 
 /* Category pills — soft-fill background derived from each category's chart color */
 
-.cat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.65rem 0.28rem 0.4rem;
+.cat-select {
+  border: none;
+  cursor: pointer;
+  padding: 0.3rem 1.5rem 0.3rem 0.65rem;
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
-  white-space: nowrap;
+  font-family: inherit;
 }
 
-.cat-pill .icon {
-  font-size: 0.85rem;
-  line-height: 1;
+.cat-select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .cat-pill-food {

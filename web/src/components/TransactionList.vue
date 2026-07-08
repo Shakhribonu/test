@@ -10,7 +10,6 @@ import type { Transaction } from "../types";
 const transactionsStore = useTransactionsStore();
 
 const editingId = ref<string | null>(null);
-const editCategory = ref("");
 const editDescription = ref("");
 
 const searchText = ref("");
@@ -54,7 +53,6 @@ const filteredTransactions = computed(() => {
 
 function startEdit(transaction: Transaction) {
   editingId.value = transaction.id;
-  editCategory.value = transaction.category;
   editDescription.value = transaction.description;
 }
 
@@ -63,11 +61,13 @@ function cancelEdit() {
 }
 
 async function saveEdit(id: string) {
-  await updateDoc(doc(db, "transactions", id), {
-    category: editCategory.value,
-    description: editDescription.value,
-  });
+  await updateDoc(doc(db, "transactions", id), { description: editDescription.value });
   editingId.value = null;
+}
+
+async function updateCategory(id: string, event: Event) {
+  const category = (event.target as HTMLSelectElement).value;
+  await updateDoc(doc(db, "transactions", id), { category });
 }
 
 async function remove(id: string) {
@@ -107,34 +107,32 @@ async function remove(id: string) {
         </thead>
         <tbody>
           <tr v-for="t in filteredTransactions" :key="t.id">
-          <template v-if="editingId === t.id">
             <td>{{ formatDate(t.date) }}</td>
             <td>
-              <select v-model="editCategory">
-                <option v-for="c in CATEGORIES" :key="c" :value="c">{{ capitalize(c) }}</option>
+              <select
+                class="cat-select"
+                :class="'cat-pill-' + t.category"
+                :value="t.category"
+                @change="updateCategory(t.id, $event)"
+              >
+                <option v-for="c in CATEGORIES" :key="c" :value="c">{{ categoryIcon(c) }} {{ capitalize(c) }}</option>
               </select>
             </td>
-            <td><input v-model="editDescription" type="text" /></td>
-            <td :class="{ income: t.amount > 0, expense: t.amount < 0 }">{{ formatAmount(t) }}</td>
-            <td class="actions">
-              <button type="button" class="btn-ghost" @click="saveEdit(t.id)">Save</button>
-              <button type="button" class="btn-ghost" @click="cancelEdit">Cancel</button>
-            </td>
-          </template>
-          <template v-else>
-            <td>{{ formatDate(t.date) }}</td>
             <td>
-              <span class="cat-pill" :class="'cat-pill-' + t.category">
-                <span class="icon">{{ categoryIcon(t.category) }}</span>{{ capitalize(t.category) }}
-              </span>
+              <input v-if="editingId === t.id" v-model="editDescription" type="text" />
+              <template v-else>{{ t.description }}</template>
             </td>
-            <td>{{ t.description }}</td>
             <td :class="{ income: t.amount > 0, expense: t.amount < 0 }">{{ formatAmount(t) }}</td>
             <td class="actions">
-              <button type="button" class="btn-ghost" @click="startEdit(t)">Edit</button>
-              <button type="button" class="btn-danger-ghost" @click="remove(t.id)">Delete</button>
+              <template v-if="editingId === t.id">
+                <button type="button" class="btn btn-secondary btn-sm" @click="saveEdit(t.id)">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" @click="cancelEdit">Cancel</button>
+              </template>
+              <template v-else>
+                <button type="button" class="btn btn-secondary btn-sm" @click="startEdit(t)">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" @click="remove(t.id)">Delete</button>
+              </template>
             </td>
-          </template>
           </tr>
         </tbody>
       </table>
